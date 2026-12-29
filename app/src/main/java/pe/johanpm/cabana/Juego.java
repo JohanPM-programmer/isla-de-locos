@@ -1,0 +1,95 @@
+package pe.johanpm.cabana;
+
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.*;
+
+/** Abre el juego a pantalla completa y echado. Los archivos van dentro de la app, así que funciona sin internet. */
+public class Juego extends Activity {
+    // No cambiar: la partida guardada queda ligada a esta dirección interna.
+    private static final String BASE = "https://cabana.local/";
+    private WebView web;
+    private Actualizador act;
+    private SharedPreferences prefs;
+    private long revisado;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        prefs = getSharedPreferences("app", MODE_PRIVATE);
+        web = new WebView(this);
+        act = new Actualizador(this, this::js);
+        web.setBackgroundColor(Color.rgb(246, 169, 135));
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setTextZoom(100);
+        web.addJavascriptInterface(new Puente(), "Android");
+        web.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                if (!r.getUrl().toString().startsWith(BASE)) return null;
+                String f = r.getUrl().getLastPathSegment();
+                if (f == null || f.isEmpty()) f = "index.html";
+                String m = f.endsWith(".js") ? "text/javascript" : f.endsWith(".woff2") ? "font/woff2" : "text/html";
+                try {
+                    return new WebResourceResponse(m, "utf-8", getAssets().open("web/" + f));
+                } catch (Exception e) {
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "No existe", null, null);
+                }
+            }
+            // Dentro de la app solo se abre el juego
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                return !r.getUrl().toString().startsWith(BASE);
+            }
+            @Override public void onPageFinished(WebView v, String u) { revisar(); }
+        });
+        if (prefs.getInt("version", -1) != BuildConfig.VERSION_CODE) {
+            web.clearCache(true); // no toca la partida guardada
+            prefs.edit().putInt("version", BuildConfig.VERSION_CODE).apply();
+        }
+        setContentView(web);
+        web.loadUrl(BASE + "index.html");
+    }
+
+    private void js(String codigo) { runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(codigo, null); }); }
+
+    private void revisar() {
+        revisado = SystemClock.elapsedRealtime();
+        act.revisar(prefs.getBoolean("prueba", false), false);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void completa() {
+        web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) completa(); }
+    @Override protected void onPause() { super.onPause(); web.onPause(); }
+    @Override protected void onResume() {
+        super.onResume();
+        web.onResume();
+        completa();
+        if (revisado > 0 && SystemClock.elapsedRealtime() - revisado > 3600000L) revisar();
+    }
+    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() { moveTaskToBack(true); }
+
+    /** Lo único que el juego puede pedirle al celular. */
+    private class Puente {
+        @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
+        @JavascriptInterface public boolean esPrueba() { return prefs.getBoolean("prueba", false); }
+        @JavascriptInterface public void modoPrueba(boolean on) { prefs.edit().putBoolean("prueba", on).apply(); act.revisar(on, false); }
+        @JavascriptInterface public void revisar() { act.revisar(esPrueba(), true); }
+        @JavascriptInterface public void actualizar() { runOnUiThread(act::descargar); }
+    }
+}

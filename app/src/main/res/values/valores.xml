@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Isla de Locos</string>
+    <color name="fondo">#F6A987</color>
+    <color name="icono">#84BF63</color>
+    <style name="Cabana" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowBackground">@color/fondo</item>
+    </style>
+</resources>

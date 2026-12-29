@@ -1,0 +1,89 @@
+name: Compilar Isla de Locos
+
+# Cada cambio sale como versión de PRUEBA.
+# Si el mensaje del cambio lleva [lanzar], sale como versión oficial y también se actualiza la página.
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "*.gradle.kts", "gradle.properties", ".github/workflows/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compilar
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Preparar llave de firma
+        env:
+          LLAVE: ${{ secrets.LLAVE }}
+        run: |
+          # El secreto LLAVE es "contraseña.llave_en_base64"
+          LLAVE="$(printf '%s' "$LLAVE" | tr -d '[:space:]')"
+          if [ -n "$LLAVE" ]; then
+            CLAVE="${LLAVE%%.*}"
+            echo "::add-mask::$CLAVE"
+            printf '%s' "${LLAVE#*.}" | base64 -d > app/release.jks
+            keytool -list -keystore app/release.jks -storepass "$CLAVE" > /dev/null
+            echo "KS_PASS=$CLAVE" >> "$GITHUB_ENV"
+            echo "FIRMADA=1" >> "$GITHUB_ENV"
+          else
+            echo "Sin llave guardada: se compila solo para probar."
+          fi
+
+      - name: Compilar APK
+        run: |
+          CODIGO=$(( ${{ github.run_number }} + 10 ))
+          echo "CODIGO=$CODIGO" >> "$GITHUB_ENV"
+          gradle assembleRelease -PversionCode=$CODIGO --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk IslaDeLocos.apk
+
+      - name: Borrar la llave de la máquina
+        if: always()
+        run: rm -f app/release.jks
+
+      - name: Publicar versión
+        if: env.FIRMADA == '1' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MENSAJE: ${{ github.event.head_commit.message }}
+        run: |
+          if printf '%s' "$MENSAJE" | grep -qF "[lanzar]"; then TIPO="--latest"; else TIPO="--prerelease"; fi
+          gh release create "v1.0.$CODIGO" IslaDeLocos.apk $TIPO \
+            --title "Isla de Locos 1.0.$CODIGO" --notes "${MENSAJE:-Nueva versión}"
+
+  pagina:
+    if: contains(github.event.head_commit.message, '[lanzar]')
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/src/main/assets/web
+      - id: publicar
+        uses: actions/deploy-pages@v4

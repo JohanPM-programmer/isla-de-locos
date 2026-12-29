@@ -1,0 +1,24 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Revisar conexión</title>
+<style>body{font:17px/1.5 system-ui;max-width:640px;margin:24px auto;padding:0 16px;color:#3b2746;background:#fff7fb}h1{font-size:24px}li.mal{color:#b3261e;font-weight:700}</style>
+<h1>Revisión de la conexión</h1><p>Crea una isla de mentira con dos jugadores, prueba lo que hace el juego y al final la borra.</p><ol id="l"></ol><p id="f">Revisando…</p>
+<script src="firebase-app-compat.js"></script><script src="firebase-auth-compat.js"></script><script src="firebase-database-compat.js"></script><script src="nube.js"></script>
+<script>
+const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join(''),inc=firebase.database.ServerValue.increment;let mal=0;
+const di=(t,c,e='')=>{const l=document.createElement('li');l.textContent=t+': '+(c?'bien':'FALLA '+e);if(!c){l.className='mal';mal++}document.getElementById('l').append(l)};
+const plazo=p=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(new Error('tardó más de 15 s')),15000))]);
+const si=async(t,f)=>{try{const r=await plazo(f());di(t,r!==false,'(dato distinto)');return r}catch(e){di(t,false,e.code||e.message)}},no=async(t,f)=>{try{await plazo(f());di(t,false,'(lo permitió)')}catch(e){di(t,/permission/i.test(e.code+e.message),e.code||e.message)}};
+(async()=>{const mk=async n=>{const a=firebase.initializeApp(firebaseConfig,n);await a.auth().setPersistence('none');const u=(await a.auth().signInAnonymously()).user;return{u,d:a.database()}};let A,B,C;
+await si('Entrar sin cuenta',async()=>{A=await mk('a');B=await mk('b');C=await mk('c')});if(!C){document.getElementById('f').textContent='TERMINADO CON FALLAS';return}
+const i=rid(20),I='islas/'+i,k=rid(8).toUpperCase().replace(/[^A-Z2-9]/g,'X'),r=(X,p)=>X.d.ref(I+'/'+p),ver=async(X,p)=>(await r(X,p).get()).val();
+await si('Crear la isla',()=>r(A,'m/'+A.u.uid).set({s:0}));await si('Guardar avance',()=>r(A,'e').update({'inv/a/fresa':inc(5),'n/a':'Uno','ak/x':1}));
+await no('Un extraño no puede mirar',()=>C.d.ref(I+'/e').get());await no('Un extraño no puede entrar sin código',()=>r(C,'m/'+C.u.uid).set({s:1}));await no('Nadie ve la lista de islas',()=>C.d.ref('islas').get());
+await si('Crear invitación',()=>A.d.ref('inv/'+k).set({i,s:1,e:Date.now()+18e5}));await si('Leer el código',async()=>(await B.d.ref('inv/'+k).get()).val().i==i);await si('Entrar con el código',()=>r(B,'m/'+B.u.uid).set({s:1,c:k}));await si('Gastar el código',()=>B.d.ref('inv/'+k).remove());await no('El código ya no sirve',()=>r(C,'m/'+C.u.uid).set({s:1,c:k}));
+await si('El segundo ve el avance',async()=>await ver(B,'e/inv/a/fresa')===5);
+await si('Los dos suman a la vez',async()=>{const p=[];for(let n=1;n<=10;n++)p.push(r(A,'e').update({'st/pesca':inc(1),'ak/pa':n}),r(B,'e').update({'st/pesca':inc(1),'ak/pb':n}));await Promise.all(p);return await ver(A,'e/st/pesca')===20});
+await no('Un envío repetido se rechaza',()=>r(B,'e').update({'st/pesca':inc(1),'ak/pb':10}));await si('Y la cuenta queda igual',async()=>await ver(A,'e/st/pesca')===20);
+await si('Verse en vivo',()=>new Promise(ok=>{const t=performance.now();r(A,'p/1').on('value',s=>{if(s.val()?.x==7){r(A,'p/1').off();ok(performance.now()-t)}});r(B,'p/1').set({x:7})}).then(m=>di('   Demora del movimiento '+Math.round(m)+' ms',m<3000)));
+await no('No puede mover al otro muñeco',()=>r(B,'p/0').set({x:1}));
+await si('Al irse, su muñeco desaparece',async()=>{await r(B,'p/1').onDisconnect().remove();B.d.goOffline();for(let n=0;n<40;n++){if(await ver(A,'p/1')===null){B.d.goOnline();return true}await new Promise(z=>setTimeout(z,250))}B.d.goOnline();return false});
+await si('Borrar la isla de mentira',async()=>{await r(A,'e').remove();await r(A,'p/0').remove();await r(B,'p/1').remove();await r(A,'m/'+B.u.uid).remove();await r(A,'m/'+A.u.uid).remove();for(const X of[A,B,C])await X.u.delete()});
+document.getElementById('f').textContent=mal?'TERMINADO CON '+mal+' FALLAS':'TERMINADO: TODO BIEN'})();
+</script></html>

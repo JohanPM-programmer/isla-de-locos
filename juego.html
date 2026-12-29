@@ -155,7 +155,8 @@ const ITEMS={
 const TASTE={manzana:'¡Crunch! Pide otra.',naranja:'Arrugó la nariz… y se la acabó igual.',zanahoria:'La mastica contento y mueve la cola.',fresa:'¡Es su favorita! Se puso a bailar.',aji:'¡Picaba! Salió corriendo.',pez:'Se relamió y encontró algo escondido…',pezluna:'¡Le encantó! Encontró algo muy raro…',koi:'Se la comió toda y fue a buscar algo…',globo:'¡Se infló de lo lleno! Y olió algo cerca…',dorado:'¡Manjar de reyes! Encontró algo muy raro…'};
 
 /* ---------- Partida guardada ---------- */
-const KEY='isla-de-locos-1';
+// La página de prueba guarda su partida aparte de la oficial
+const VER='__VERSION__', PRU=location.pathname.includes('/prueba/'), KEY='cabana-columpio-1'+(PRU?'-prueba':'');
 let S={names:['Jugador 1','Jugadora 2'],dog:'Copito',pet:'perrito',own:{perrito:1},pn:{},egg:0,fruit:{},st:{},un:{},rec:{},inv:[{},{}],album:{},plots:Array(6).fill(null),gifts:[],taste:{},sky:'auto',clock:.7};
 const load=d=>{if(d&&Array.isArray(d.plots))S={...S,...d}};
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
@@ -539,8 +540,12 @@ window.cabana={hayVersion(v,p){nvT(p?'Versión de prueba '+v+' lista.':'¡Hay un
  errorDescarga(){nvT('No se pudo descargar. Revisa tu internet.');$('nv1').disabled=false;$('nv1').textContent='Reintentar'},
  pideOrigen(){nvT('Activa "Permitir de esta fuente", vuelve al juego y toca Actualizar.')},
  alDia(){toast('Ya tienen la última versión.')},sinRed(){toast('No se pudo revisar. Prueba con internet.')}};
-$('nv1').onclick=()=>{save();AND?.actualizar()};$('nv2').onclick=()=>$('nueva').hidden=true;
-function verUI(){if(!AND)return[];let n=0;const d=el('div','row'),v=el('button','','Versión '+AND.version()+(AND.esPrueba()?' (modo prueba)':'')),b=el('button','','Buscar actualización');d.style.marginTop='14px';
+$('nv1').onclick=()=>{save();AND?AND.actualizar():location.reload()};$('nv2').onclick=()=>$('nueva').hidden=true;
+// En la página: compara con version.json y ofrece recargar
+const WEB=!AND&&/^\d/.test(VER);let vt=0;
+async function verWeb(avisar){vt=Date.now();try{const v=(await(await fetch('version.json?'+vt,{cache:'no-store'})).json()).version;if(v!=VER)cabana.hayVersion(v,PRU);else if(avisar)cabana.alDia()}catch(e){if(avisar)cabana.sinRed()}}
+if(WEB){setInterval(()=>verWeb(),9e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-vt>6e4)verWeb()})}
+function verUI(){if(WEB){const d=el('div','row'),b=el('button','','Buscar actualización');d.style.marginTop='14px';b.onclick=()=>{close();verWeb(1)};d.append(b);return[el('p','','Versión '+VER+(PRU?' (prueba)':'')),d]}if(!AND)return[];let n=0;const d=el('div','row'),v=el('button','','Versión '+AND.version()+(AND.esPrueba()?' (modo prueba)':'')),b=el('button','','Buscar actualización');d.style.marginTop='14px';
  v.onclick=()=>{if(++n<7)return;n=0;const on=!AND.esPrueba();AND.modoPrueba(on);v.textContent='Versión '+AND.version()+(on?' (modo prueba)':'');toast(on?'Modo prueba activado.':'Modo prueba apagado.')};b.onclick=()=>{close();AND.revisar()};d.append(v,b);return[d]}
 function menuUI(){const a=el('div','row');for(const k in HOUR){const b=el('button','',k=='auto'?'Automática':k[0].toUpperCase()+k.slice(1));b.setAttribute('aria-pressed',S.sky==k);b.onclick=()=>{S.sky=k;save();menuUI()};a.append(b)}
 const f=S.names.map((n,i)=>{const l=el('label','','Nombre del personaje '+(i+1)),q=el('input');q.id='n'+i;q.maxLength=14;q.value=n;q.oninput=()=>{S.names[i]=q.value.trim()||['Jugador 1','Jugadora 2'][i];save();label()};l.append(q);return l});

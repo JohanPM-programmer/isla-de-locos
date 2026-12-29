@@ -1,7 +1,8 @@
 name: Compilar Isla de Locos
 
 # Cada cambio sale como versión de PRUEBA.
-# Si el mensaje del cambio lleva [lanzar], sale como versión oficial y también se actualiza la página.
+# Si el mensaje del cambio lleva [lanzar], sale como versión oficial.
+# La página se actualiza siempre en /prueba/, y en la raíz solo con las oficiales.
 on:
   push:
     branches: [main]
@@ -68,9 +69,10 @@ jobs:
           gh release create "v1.0.$CODIGO" IslaDeLocos.apk $TIPO \
             --title "Isla de Locos 1.0.$CODIGO" --notes "${MENSAJE:-Nueva versión}"
 
+  # La página tiene dos canales: la raíz es la versión oficial y /prueba/ es la más nueva.
   pagina:
-    if: contains(github.event.head_commit.message, '[lanzar]')
     needs: apk
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -81,9 +83,31 @@ jobs:
       url: ${{ steps.publicar.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Armar los dos canales
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          W=app/src/main/assets/web
+          PRUEBA="1.0.$(( ${{ github.run_number }} + 10 ))"
+          OFICIAL="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null)" || OFICIAL=""
+          mkdir -p sitio/prueba
+          if [ -n "$OFICIAL" ]; then
+            git fetch -q origin "refs/tags/$OFICIAL:refs/tags/$OFICIAL" 2>/dev/null || true
+            git archive "refs/tags/$OFICIAL" "$W" | tar -x -C sitio --strip-components=5
+            sed -i "s/__VERSION__/${OFICIAL#v}/g" sitio/index.html sitio/sw.js
+            echo "{\"version\":\"${OFICIAL#v}\"}" > sitio/version.json
+          else
+            echo '<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Isla de Locos</title><body style="font:600 22px system-ui;display:grid;place-items:center;height:90vh;background:#f6a987;color:#3a2748">Muy pronto.</body></html>' > sitio/index.html
+          fi
+          cp -r "$W/." sitio/prueba/
+          sed -i "s/__VERSION__/$PRUEBA/g" sitio/prueba/index.html sitio/prueba/sw.js
+          sed -i 's/"Isla de Locos"/"Isla de Locos (prueba)"/g' sitio/prueba/manifest.webmanifest
+          echo "{\"version\":\"$PRUEBA\"}" > sitio/prueba/version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: app/src/main/assets/web
+          path: sitio
       - id: publicar
         uses: actions/deploy-pages@v4

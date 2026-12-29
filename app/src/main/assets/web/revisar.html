@@ -19,6 +19,14 @@ await no('Un envío repetido se rechaza',()=>r(B,'e').update({'st/pesca':inc(1),
 await si('Verse en vivo',()=>new Promise(ok=>{const t=performance.now();r(A,'p/1').on('value',s=>{if(s.val()?.x==7){r(A,'p/1').off();ok(performance.now()-t)}});r(B,'p/1').set({x:7})}).then(m=>di('   Demora del movimiento '+Math.round(m)+' ms',m<3000)));
 await no('No puede mover al otro muñeco',()=>r(B,'p/0').set({x:1}));
 await si('Al irse, su muñeco desaparece',async()=>{await r(B,'p/1').onDisconnect().remove();B.d.goOffline();for(let n=0;n<40;n++){if(await ver(A,'p/1')===null){B.d.goOnline();return true}await new Promise(z=>setTimeout(z,250))}B.d.goOnline();return false});
-await si('Borrar la isla de mentira',async()=>{await r(A,'e').remove();await r(A,'p/0').remove();await r(B,'p/1').remove();await r(A,'m/'+B.u.uid).remove();await r(A,'m/'+A.u.uid).remove();for(const X of[A,B,C])await X.u.delete()});
+const cA=rid(8).toUpperCase().replace(/[^A-Z2-9]/g,'X'),cB=rid(8).toUpperCase().replace(/[^A-Z2-9]/g,'X'),a=A.u.uid,b=B.u.uid,c=C.u.uid;
+await si('Código propio de cada uno',async()=>{await A.d.ref('cod/'+cA).set(a);await B.d.ref('cod/'+cB).set(b);await A.d.ref('u/'+a).set({n:'Uno',c:cA});await B.d.ref('u/'+b).set({n:'Dos',c:cB})});
+await no('Nadie usa un código ajeno',()=>C.d.ref('cod/'+cA).set(c));await si('Agregar por código',async()=>{const o=(await A.d.ref('cod/'+cB).get()).val();await A.d.ref().update({['am/'+a+'/'+o]:{n:'Dos',e:'env'},['am/'+o+'/'+a]:{n:'Uno',e:'pide'}});return o===b});
+await no('Un extraño no se agrega solo',()=>C.d.ref('am/'+b+'/'+c).set({n:'X',e:'si'}));await no('Un extraño no ve la lista de amigos',()=>C.d.ref('am/'+a).get());
+await si('Aceptar',()=>B.d.ref().update({['am/'+b+'/'+a+'/e']:'si',['am/'+a+'/'+b+'/e']:'si',['am/'+a+'/'+b+'/n']:'Dos'}));
+await si('Invitar a la isla sin código',async()=>{await r(B,'m/'+b).remove();await A.d.ref().update({[I+'/iv/'+b]:1,[I+'/iv/'+a]:0,['am/'+a+'/'+b+'/i']:i,['am/'+a+'/'+b+'/s']:0,['am/'+b+'/'+a+'/i']:i,['am/'+b+'/'+a+'/s']:1});await r(B,'m/'+b).set({s:1})});
+await no('Un extraño sigue sin poder entrar',()=>r(C,'m/'+c).set({s:1}));
+await si('Quitar amigos de mentira',()=>A.d.ref().update({['am/'+a+'/'+b]:null,['am/'+b+'/'+a]:null}));
+await si('Borrar la isla de mentira',async()=>{await r(A,'e').remove();await r(A,'p/0').remove();await r(B,'p/1').remove();await A.d.ref(I+'/iv').get();await r(A,'iv/'+b).remove();await r(A,'iv/'+a).remove();await A.d.ref('u/'+a).remove();await B.d.ref('u/'+b).remove();await r(A,'m/'+b).remove();await r(A,'m/'+a).remove();for(const X of[A,B,C])await X.u.delete()});
 document.getElementById('f').textContent=mal?'TERMINADO CON '+mal+' FALLAS':'TERMINADO: TODO BIEN'})();
 </script></html>

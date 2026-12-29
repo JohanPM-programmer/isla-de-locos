@@ -7,23 +7,53 @@
         ".read": "auth != null && data.child('m/' + auth.uid).exists()",
         "m": {
           "$u": {
-            ".write": "auth != null && ((!newData.exists() && root.child('islas/' + $i + '/m/' + auth.uid).exists()) || ($u === auth.uid && !data.exists() && (!root.child('islas/' + $i).exists() || (newData.child('c').isString() && root.child('inv/' + newData.child('c').val() + '/i').val() === $i && root.child('inv/' + newData.child('c').val() + '/s').val() === newData.child('s').val() && root.child('inv/' + newData.child('c').val() + '/e').val() > now))))",
+            ".write": "auth != null && ((!newData.exists() && root.child('islas/' + $i + '/m/' + auth.uid).exists()) || ($u === auth.uid && !data.exists() && (!root.child('islas/' + $i).exists() || root.child('islas/' + $i + '/iv/' + auth.uid).val() === newData.child('s').val() || (newData.child('c').isString() && root.child('inv/' + newData.child('c').val() + '/i').val() === $i && root.child('inv/' + newData.child('c').val() + '/s').val() === newData.child('s').val() && root.child('inv/' + newData.child('c').val() + '/e').val() > now))))",
             ".validate": "newData.hasChildren(['s'])",
-            "s": { ".validate": "newData.val() === 0 || newData.val() === 1" },
-            "c": { ".validate": "newData.isString() && newData.val().matches(/^[A-Z2-9]{8}$/)" },
-            "$x": { ".validate": false }
+            "s": {
+              ".validate": "newData.val() === 0 || newData.val() === 1"
+            },
+            "c": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Z2-9]{8}$/)"
+            },
+            "$x": {
+              ".validate": false
+            }
           }
         },
         "e": {
           ".write": "auth != null && root.child('islas/' + $i + '/m/' + auth.uid).exists()",
-          "ak": { "$d": { ".validate": "newData.isNumber() && (!data.exists() || newData.val() > data.val())" } },
-          "n": { "$k": { ".validate": "newData.isString() && newData.val().length <= 14" } },
-          "pn": { "$k": { ".validate": "newData.isString() && newData.val().length <= 14" } },
-          "g": { "$k": { "note": { ".validate": "newData.isString() && newData.val().length <= 120" } } }
+          "ak": {
+            "$d": {
+              ".validate": "newData.isNumber() && (!data.exists() || newData.val() > data.val())"
+            }
+          },
+          "n": {
+            "$k": {
+              ".validate": "newData.isString() && newData.val().length <= 14"
+            }
+          },
+          "pn": {
+            "$k": {
+              ".validate": "newData.isString() && newData.val().length <= 14"
+            }
+          },
+          "g": {
+            "$k": {
+              "note": {
+                ".validate": "newData.isString() && newData.val().length <= 120"
+              }
+            }
+          }
         },
         "p": {
           "$s": {
             ".write": "auth != null && (($s === '0' && root.child('islas/' + $i + '/m/' + auth.uid + '/s').val() === 0) || ($s === '1' && root.child('islas/' + $i + '/m/' + auth.uid + '/s').val() === 1))"
+          }
+        },
+        "iv": {
+          "$u": {
+            ".write": "auth != null && root.child('islas/' + $i + '/m/' + auth.uid).exists()",
+            ".validate": "newData.val() === 0 || newData.val() === 1"
           }
         }
       }
@@ -33,10 +63,65 @@
         ".read": "auth != null",
         ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('islas/' + newData.child('i').val() + '/m/' + auth.uid).exists()) || (data.exists() && !newData.exists()))",
         ".validate": "$c.matches(/^[A-Z2-9]{8}$/) && newData.hasChildren(['i', 's', 'e'])",
-        "i": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{20}$/)" },
-        "s": { ".validate": "newData.val() === 0 || newData.val() === 1" },
-        "e": { ".validate": "newData.isNumber() && newData.val() <= now + 3600000" },
-        "$x": { ".validate": false }
+        "i": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{20}$/)"
+        },
+        "s": {
+          ".validate": "newData.val() === 0 || newData.val() === 1"
+        },
+        "e": {
+          ".validate": "newData.isNumber() && newData.val() <= now + 3600000"
+        },
+        "$x": {
+          ".validate": false
+        }
+      }
+    },
+    "cod": {
+      "$c": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
+        ".validate": "$c.matches(/^[A-Z2-9]{8}$/)"
+      }
+    },
+    "u": {
+      "$u": {
+        ".read": "auth != null",
+        ".write": "auth != null && $u === auth.uid",
+        ".validate": "newData.hasChildren(['n', 'c'])",
+        "n": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 14"
+        },
+        "c": {
+          ".validate": "newData.isString() && root.child('cod/' + newData.val()).val() === auth.uid"
+        },
+        "$x": {
+          ".validate": false
+        }
+      }
+    },
+    "am": {
+      "$u": {
+        ".read": "auth != null && $u === auth.uid",
+        "$o": {
+          ".write": "auth != null && $u !== $o && (auth.uid === $u || (auth.uid === $o && (!newData.exists() || (!data.exists() && newData.child('e').val() === 'pide' && !newData.child('i').exists()) || ((data.child('e').val() === 'env' || data.child('e').val() === 'si') && newData.child('e').val() === 'si'))))",
+          ".validate": "newData.hasChildren(['n', 'e'])",
+          "n": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 14"
+          },
+          "e": {
+            ".validate": "newData.val() === 'pide' || newData.val() === 'env' || newData.val() === 'si'"
+          },
+          "i": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{20}$/)"
+          },
+          "s": {
+            ".validate": "newData.val() === 0 || newData.val() === 1"
+          },
+          "$x": {
+            ".validate": false
+          }
+        }
       }
     }
   }

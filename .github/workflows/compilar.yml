@@ -109,5 +109,10 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: sitio
+          name: pagina-${{ github.run_attempt }}
+      # GitHub a veces tarda en mostrar lo recién subido
+      - run: sleep 15
       - id: publicar
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: pagina-${{ github.run_attempt }}

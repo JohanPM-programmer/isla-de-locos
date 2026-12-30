@@ -1,7 +1,9 @@
 package pe.johanpm.cabana;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -17,6 +19,7 @@ public class Juego extends Activity {
     private Actualizador act;
     private SharedPreferences prefs;
     private long revisado;
+    private PermissionRequest pideMicro; // el juego pidió el micrófono y falta que la persona responda
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -32,6 +35,7 @@ public class Juego extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setTextZoom(100);
+        s.setMediaPlaybackRequiresUserGesture(false);
         web.addJavascriptInterface(new Puente(), "Android");
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -51,12 +55,34 @@ public class Juego extends Activity {
             }
             @Override public void onPageFinished(WebView v, String u) { revisar(); }
         });
+        // Voz: solo el juego puede pedir el micrófono, y Android le pregunta a la persona la primera vez
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest r) {
+                runOnUiThread(() -> {
+                    boolean audio = r.getResources().length == 1 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r.getResources()[0]);
+                    if (!audio || !"cabana.local".equals(r.getOrigin().getHost())) { r.deny(); return; }
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { r.grant(r.getResources()); return; }
+                    if (pideMicro != null) pideMicro.deny();
+                    pideMicro = r;
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 7);
+                });
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest r) { if (pideMicro == r) pideMicro = null; }
+        });
         if (prefs.getInt("version", -1) != BuildConfig.VERSION_CODE) {
             web.clearCache(true); // no toca la partida guardada
             prefs.edit().putInt("version", BuildConfig.VERSION_CODE).apply();
         }
         setContentView(web);
         web.loadUrl(BASE + "index.html");
+    }
+
+    @Override public void onRequestPermissionsResult(int n, String[] p, int[] g) {
+        super.onRequestPermissionsResult(n, p, g);
+        PermissionRequest r = pideMicro;
+        pideMicro = null;
+        if (n != 7 || r == null) return;
+        if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) r.grant(r.getResources()); else r.deny();
     }
 
     private void js(String codigo) { runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(codigo, null); }); }

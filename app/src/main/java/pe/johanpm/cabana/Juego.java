@@ -42,7 +42,7 @@ public class Juego extends Activity {
                 if (!r.getUrl().toString().startsWith(BASE)) return null;
                 String f = r.getUrl().getLastPathSegment();
                 if (f == null || f.isEmpty()) f = "index.html";
-                String m = f.endsWith(".js") ? "text/javascript" : f.endsWith(".woff2") ? "font/woff2" : "text/html";
+                String m = f.endsWith(".js") ? "text/javascript" : f.endsWith(".woff2") ? "font/woff2" : f.endsWith(".ogg") ? "audio/ogg" : "text/html";
                 try {
                     return new WebResourceResponse(m, "utf-8", getAssets().open("web/" + f));
                 } catch (Exception e) {
@@ -108,7 +108,10 @@ public class Juego extends Activity {
     }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
     @SuppressWarnings("deprecation")
-    @Override public void onBackPressed() { moveTaskToBack(true); }
+    @Override public void onBackPressed() {
+        // El juego decide: cierra lo que esté abierto o pregunta si quieren salir. Si aún no cargó, solo se minimiza.
+        web.evaluateJavascript("window.atras?(atras(),1):0", v -> { if (!"1".equals(v)) moveTaskToBack(true); });
+    }
 
     /** Lo único que el juego puede pedirle al celular. */
     private class Puente {
@@ -116,6 +119,7 @@ public class Juego extends Activity {
         @JavascriptInterface public boolean esPrueba() { return prefs.getBoolean("prueba", false); }
         @JavascriptInterface public void modoPrueba(boolean on) { prefs.edit().putBoolean("prueba", on).apply(); act.revisar(on, false); }
         @JavascriptInterface public void revisar() { act.revisar(esPrueba(), true); }
+        @JavascriptInterface public void salir() { runOnUiThread(Juego.this::finishAndRemoveTask); }
         @JavascriptInterface public void actualizar() { runOnUiThread(act::descargar); }
     }
 }

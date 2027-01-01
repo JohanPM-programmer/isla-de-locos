@@ -1,0 +1,24 @@
+Música de Isla de Locos. Todas las canciones son CC0 1.0 (dominio público):
+https://creativecommons.org/publicdomain/zero/1.0/
+Se igualó el volumen y se guardaron en Opus.
+
+m-titulo    Apple Cider, de Zane Little Music          opengameart.org/content/apple-cider
+m-flores    Flowerbed Fields, de Zane Little Music     opengameart.org/content/flowerbed-fields-loop
+m-isla      Bluebonnet, de Kistol                      opengameart.org/content/bluebonnet
+m-isla2     Champ de tournesol, de Komiku              opengameart.org/content/champ-de-tournesol
+m-noche     Meadow Thoughts, de Écrivain               opengameart.org/content/meadow-thoughts
+m-casa      Wooden Inn, de Indieteur                   opengameart.org/content/wooden-inn
+m-granja    Beary Fishy Menu Screen, de Memoraphile    opengameart.org/content/gone-fishin
+m-pesca     Gone Fishin', de Memoraphile               opengameart.org/content/gone-fishin
+m-luna      First Light Particles, de Yoiyami          opengameart.org
+m-cocina    Sunny City, de MintoDog                    opengameart.org/content/sunny-city
+m-bosque    A Small Fire Will Do, de Trex0n            opengameart.org/content/a-small-fire-will-do-calming-loop
+m-playa     Barque sur le lac, de Komiku               opengameart.org/content/barque-sur-le-lac
+m-dinos     Joyful Jungle, de MintoDog                 opengameart.org/content/joyful-jungle
+m-dulces    Children's Game Music 1: Picnic, heartade  opengameart.org/content/childrens-game-music-1-picnic
+m-acuario   Mio's Dream, de code_box                   freesound.org/people/code_box/sounds/554441/
+m-juego     Puppy Playing in The Garden, J. Damsgaard  opengameart.org/content/puppy-playing-in-the-garden
+m-calma     Forget Me Not, de Kistol                   opengameart.org/content/forget-me-not
+m-carrera   Pure Raceway, de MintoDog                  opengameart.org/content/pure-raceway
+m-feria     Medieval: Minstrel Dance, de RandomMind    opengameart.org/content/medieval-minstrel-dance
+s.ogg       Efectos de Kenney (kenney.nl) y autores de OpenGameArt y Freesound (paquete game-sound-effects y SFX Kit), CC0

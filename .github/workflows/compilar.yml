@@ -1,7 +1,7 @@
 name: Compilar Isla de Locos
 
-# Cada cambio sale como versión de PRUEBA.
-# Si el mensaje del cambio lleva [lanzar], sale como versión oficial.
+# Cada cambio sale en la app de PRUEBA (publicación prueba-N).
+# Si el mensaje del cambio lleva [lanzar], además sale la app oficial (publicación v1.0.N).
 # La página se actualiza siempre en /prueba/, y en la raíz solo con las oficiales.
 on:
   push:
@@ -53,7 +53,8 @@ jobs:
           CODIGO=$(( ${{ github.run_number }} + 10 ))
           echo "CODIGO=$CODIGO" >> "$GITHUB_ENV"
           gradle assembleRelease -PversionCode=$CODIGO --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk IslaDeLocos.apk
+          cp app/build/outputs/apk/oficial/release/app-oficial-release.apk IslaDeLocos.apk
+          cp app/build/outputs/apk/prueba/release/app-prueba-release.apk IslaDeLocosPrueba.apk
 
       - name: Borrar la llave de la máquina
         if: always()
@@ -65,9 +66,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MENSAJE: ${{ github.event.head_commit.message }}
         run: |
-          if printf '%s' "$MENSAJE" | grep -qF "[lanzar]"; then TIPO="--latest"; else TIPO="--prerelease"; fi
-          gh release create "v1.0.$CODIGO" IslaDeLocos.apk $TIPO \
-            --title "Isla de Locos 1.0.$CODIGO" --notes "${MENSAJE:-Nueva versión}"
+          gh release create "prueba-$CODIGO" IslaDeLocosPrueba.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Prueba 1.0.$CODIGO" --notes "${MENSAJE:-Nueva versión}"
+          if printf '%s' "$MENSAJE" | grep -qF "[lanzar]"; then
+            gh release create "v1.0.$CODIGO" IslaDeLocos.apk --latest --target "$GITHUB_SHA" \
+              --title "Isla de Locos 1.0.$CODIGO" --notes "${MENSAJE:-Nueva versión}"
+          fi
 
   # La página tiene dos canales: la raíz es la versión oficial y /prueba/ es la más nueva.
   pagina:

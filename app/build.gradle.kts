@@ -23,6 +23,12 @@ android {
             }
         }
     }
+    // Dos apps: la oficial y la de prueba. Se instalan juntas y cada una guarda su propia partida.
+    flavorDimensions += "canal"
+    productFlavors {
+        create("oficial") { dimension = "canal" }
+        create("prueba") { dimension = "canal"; applicationIdSuffix = ".prueba" }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false

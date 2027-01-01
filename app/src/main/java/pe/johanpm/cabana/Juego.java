@@ -15,6 +15,7 @@ import android.webkit.*;
 public class Juego extends Activity {
     // No cambiar: la partida guardada queda ligada a esta dirección interna.
     private static final String BASE = "https://cabana.local/";
+    private static final boolean PRUEBA = "prueba".equals(BuildConfig.FLAVOR);
     private WebView web;
     private Actualizador act;
     private SharedPreferences prefs;
@@ -89,7 +90,7 @@ public class Juego extends Activity {
 
     private void revisar() {
         revisado = SystemClock.elapsedRealtime();
-        act.revisar(prefs.getBoolean("prueba", false), false);
+        act.revisar(PRUEBA, false);
     }
 
     @SuppressWarnings("deprecation")
@@ -116,9 +117,8 @@ public class Juego extends Activity {
     /** Lo único que el juego puede pedirle al celular. */
     private class Puente {
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
-        @JavascriptInterface public boolean esPrueba() { return prefs.getBoolean("prueba", false); }
-        @JavascriptInterface public void modoPrueba(boolean on) { prefs.edit().putBoolean("prueba", on).apply(); act.revisar(on, false); }
-        @JavascriptInterface public void revisar() { act.revisar(esPrueba(), true); }
+        @JavascriptInterface public boolean esPrueba() { return PRUEBA; }
+        @JavascriptInterface public void revisar() { act.revisar(PRUEBA, true); }
         @JavascriptInterface public void salir() { runOnUiThread(Juego.this::finishAndRemoveTask); }
         @JavascriptInterface public void actualizar() { runOnUiThread(act::descargar); }
     }

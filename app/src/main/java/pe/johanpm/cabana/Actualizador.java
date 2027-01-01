@@ -33,7 +33,7 @@ class Actualizador {
     void revisar(boolean prueba, boolean avisar) {
         new Thread(() -> {
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL(API + (prueba ? "?per_page=30" : "/latest")).openConnection();
+                HttpURLConnection c = (HttpURLConnection) new URL(API + (prueba ? "?per_page=100" : "/latest")).openConnection();
                 c.setRequestProperty("Accept", "application/vnd.github+json");
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(10000);
